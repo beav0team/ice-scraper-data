@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Logs
+*.log
+http_server.log
+
+# Browser caches
+brave-gsc/
+brave-check/
+
+# Local env
+.env
+.env.local

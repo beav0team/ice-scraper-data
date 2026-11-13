@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICE Registry Search — Maroc</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 20px; background: #0f172a; color: #f1f5f9; }
+  .container { max-width: 1200px; margin: 0 auto; }
+  h1 { color: #ffffff; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+  h1 .dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+  .subtitle { color: #94a3b8; margin-bottom: 24px; font-size: 0.9rem; }
+  
+  .search-card { background: #1e293b; border-radius: 12px; border: 1px solid #334155; padding: 24px; margin-bottom: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+  .search-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; align-items: end; }
+  .search-group { display: flex; flex-direction: column; gap: 6px; }
+  .search-group label { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .search-group input, .search-group select { padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f1f5f9; font-size: 0.9rem; }
+  .search-group input:focus, .search-group select:focus { outline: none; border-color: #22d3ee; }
+  .btn-search { padding: 10px 24px; background: #2563eb; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+  .btn-search:hover { background: #1d4ed8; }
+  .btn-search:active { background: #1e40af; }
+  
+  .stats-bar { display: flex; gap: 20px; margin-bottom: 16px; font-size: 0.85rem; color: #64748b; }
+  .stats-item { display: flex; align-items: center; gap: 6px; }
+  .stats-item b { color: #22d3ee; }
+  
+  .results-card { background: #1e293b; border-radius: 12px; border: 1px solid #334155; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+  .results-header { padding: 16px 20px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+  .results-header h2 { margin: 0; font-size: 1rem; color: #cbd5e1; }
+  .count-badge { background: #334155; color: #94a3b8; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; }
+  
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th { background: #0f172a; padding: 12px 16px; text-align: left; font-weight: 600; color: #94a3b8; border-bottom: 2px solid #334155; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  td { padding: 12px 16px; border-bottom: 1px solid #334155; color: #e2e8f0; }
+  tr:hover { background: #334155; }
+  
+  .ice-cell { font-family: 'Courier New', monospace; font-weight: 700; color: #67e8f9; font-size: 0.85rem; }
+  .nom-cell { font-weight: 500; color: #f8fafc; }
+  .url-cell a { color: #22d3ee; text-decoration: none; font-size: 0.75rem; word-break: break-all; }
+  .url-cell a:hover { text-decoration: underline; color: #60a5fa; }
+  .city-badge { background: #475569; color: #f8fafc; padding: 3px 8px; border-radius: 6px; font-size: 0.7rem; }
+  .empty-state { text-align: center; padding: 40px; color: #64748b; }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+  
+  .loading { display: none; text-align: center; padding: 20px; color: #22d3ee; }
+  .loading .spinner { width: 24px; height: 24px; border: 3px solid #334155; border-top: 3px solid #22d3ee; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1><span class="dot"></span> ICE Registry Search — Maroc</h1>
+  <p class="subtitle">Search 1.2M+ Moroccan companies by ICE, name, RC, or city. Data scraped from Welipro.</p>
+  
+  <div class="stats-bar">
+    <div class="stats-item"><b id="stat-total">-</b> companies</div>
+    <div class="stats-item"><b id="stat-cities">-</b> cities</div>
+    <div class="stats-item"><b id="stat-source">Welipro</b> source</div>
+  </div>
+
+  <div class="search-card">
+    <div class="search-grid">
+      <div class="search-group">
+        <label>Search by</label>
+        <select id="searchType">
+          <option value="ice">ICE (15 digits)</option>
+          <option value="nom">Company name</option>
+          <option value="rc">RC number</option>
+          <option value="ville">City</option>
+        </select>
+      </div>
+      <div class="search-group">
+        <label>Search value</label>
+        <input type="text" id="searchValue" placeholder="Enter search term..." autocomplete="off">
+      </div>
+      <div class="search-group">
+        <label>Results limit</label>
+        <select id="searchLimit">
+          <option value="25">25</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+          <option value="200">200</option>
+        </select>
+      </div>
+      <div class="search-group">
+        <label>&nbsp;</label>
+        <button class="btn-search" onclick="search()">Search</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="results-card">
+    <div class="results-header">
+      <h2 id="resultsTitle">Search Results</h2>
+      <span class="count-badge" id="resultsCount">0 results</span>
+    </div>
+    <div class="results-body">
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <div>Searching...</div>
+      </div>
+      <div id="resultsEmpty" style="display:none;" class="empty-state">
+        <div class="icon">🔍</div>
+        <p>No companies found matching your search.</p>
+      </div>
+      <table id="resultsTable">
+        <thead>
+          <tr>
+            <th>ICE</th>
+            <th>Company Name</th>
+            <th>RC</th>
+            <th>City</th>
+            <th>Forme Juridique</th>
+            <th>Year</th>
+            <th>Status</th>
+            <th>Welipro Link</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody">
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+let debounceTimer;
+
+async function loadStats() {
+  try {
+    const res = await fetch('/api/stats');
+    const data = await res.json();
+    document.getElementById('stat-total').textContent = data.total.toLocaleString();
+    document.getElementById('stat-cities').textContent = data.cities.toLocaleString();
+  } catch (e) {
+    console.error('Failed to load stats:', e);
+  }
+}
+
+async function search() {
+  const type = document.getElementById('searchType').value;
+  const q = document.getElementById('searchValue').value.trim();
+  const limit = document.getElementById('searchLimit').value;
+  
+  if (!q) {
+    alert('Please enter a search value');
+    return;
+  }
+  
+  const loading = document.getElementById('loading');
+  const tableBody = document.getElementById('resultsBody');
+  const empty = document.getElementById('resultsEmpty');
+  const table = document.getElementById('resultsTable');
+  
+  loading.style.display = 'block';
+  empty.style.display = 'none';
+  tableBody.innerHTML = '';
+  table.style.display = 'none';
+  
+  try {
+    const res = await fetch(`/api/search?type=${encodeURIComponent(type)}&q=${encodeURIComponent(q)}&limit=${limit}`);
+    const data = await res.json();
+    
+    loading.style.display = 'none';
+    
+    if (data.count === 0) {
+      empty.style.display = 'block';
+      table.style.display = 'none';
+      document.getElementById('resultsCount').textContent = '0 results';
+      return;
+    }
+    
+    table.style.display = 'table';
+    empty.style.display = 'none';
+    document.getElementById('resultsCount').textContent = `${data.count} result${data.count > 1 ? 's' : ''}`;
+    
+    for (const row of data.results) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="ice-cell">${escapeHtml(row.ice)}</td>
+        <td class="nom-cell">${escapeHtml(row.nom)}</td>
+        <td>${escapeHtml(row.rc)}</td>
+        <td><span class="city-badge">${escapeHtml(row.ville)}</span></td>
+        <td>${escapeHtml(row.forme_juridique)}</td>
+        <td>${escapeHtml(row.annee)}</td>
+        <td>${escapeHtml(row.statut)}</td>
+        <td class="url-cell"><a href="${escapeHtml(row.url_welipro)}" target="_blank">${row.url_welipro ? row.url_welipro.split('/').pop() : '—'}</a></td>
+      `;
+      tableBody.appendChild(tr);
+    }
+  } catch (e) {
+    console.error('Search error:', e);
+    loading.style.display = 'none';
+    alert('Search failed. Please try again.');
+  }
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// Enter key to search
+document.getElementById('searchValue').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') search();
+});
+
+// Initialize
+loadStats();
+</script>
+</body>
+</html>
